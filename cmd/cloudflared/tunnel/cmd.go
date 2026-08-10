@@ -256,6 +256,18 @@ func TunnelCommand(c *cli.Context) error {
 		return runAdhocNamedTunnel(sc, name, c.String(CredFileFlag))
 	}
 
+	// Serve a local directory instead of proxying to an already-running --url.
+	// This starts a local file server and points --url at it.
+	if dir := c.String(ServeDirFlag); dir != "" {
+		addr, err := serveLocalDir(dir, sc.log)
+		if err != nil {
+			return errors.Wrap(err, "failed to serve local directory")
+		}
+		if err := c.Set("url", addr); err != nil {
+			return errors.Wrap(err, "failed to configure local directory server as origin")
+		}
+	}
+
 	// Run a quick tunnel
 	// A unauthenticated named tunnel hosted on <random>.<quick-tunnels-service>.com
 	// We don't support running proxy-dns and a quick tunnel at the same time as the same process
@@ -646,6 +658,7 @@ func addPortIfMissing(uri *url.URL, port int) string {
 func tunnelFlags(shouldHide bool) []cli.Flag {
 	flags := configureCloudflaredFlags(shouldHide)
 	flags = append(flags, configureProxyFlags(shouldHide)...)
+	flags = append(flags, configureQuickTunnelFlags(shouldHide)...)
 	flags = append(flags, cliutil.ConfigureLoggingFlags(shouldHide)...)
 	flags = append(flags, configureProxyDNSFlags(shouldHide)...)
 	flags = append(flags, []cli.Flag{
@@ -1072,6 +1085,33 @@ func configureProxyFlags(shouldHide bool) []cli.Flag {
 		}),
 	}
 	return append(flags, sshFlags(shouldHide)...)
+}
+
+// configureQuickTunnelFlags returns flags that only apply to `cloudflared
+// tunnel` quick tunnels (see TunnelCommand/RunQuickTunnel). They're kept out
+// of configureProxyFlags so `cloudflared tunnel run` (named tunnels) doesn't
+// advertise flags it silently ignores.
+func configureQuickTunnelFlags(shouldHide bool) []cli.Flag {
+	return []cli.Flag{
+		altsrc.NewStringFlag(&cli.StringFlag{
+			Name:    ServeDirFlag,
+			Usage:   "Serve the local directory at `PATH` over the quick Tunnel instead of connecting to --url.",
+			EnvVars: []string{"TUNNEL_SERVE_DIR"},
+			Hidden:  shouldHide,
+		}),
+		altsrc.NewStringFlag(&cli.StringFlag{
+			Name:    RaindropTokenFlag,
+			Usage:   "Raindrop.io API token used to bookmark the quick Tunnel URL so it syncs to your other devices.",
+			EnvVars: []string{"RAINDROP_TOKEN"},
+			Hidden:  shouldHide,
+		}),
+		altsrc.NewIntFlag(&cli.IntFlag{
+			Name:    RaindropCollectionFlag,
+			Usage:   "Raindrop.io collection ID to save the bookmark into. Defaults to Unsorted.",
+			EnvVars: []string{"RAINDROP_COLLECTION"},
+			Hidden:  shouldHide,
+		}),
+	}
 }
 
 func legacyTunnelFlag(msg string) string {

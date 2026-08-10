@@ -51,6 +51,25 @@ Once installed, you can authenticate `cloudflared` into your Cloudflare account 
 
 Want to test Cloudflare Tunnel before adding a website to Cloudflare? You can do so with TryCloudflare using the documentation [available here](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/).
 
+### Sharing a local directory via a quick Tunnel + Raindrop.io
+
+`cloudflared tunnel` can serve a local directory directly (instead of proxying to an already-running `--url` origin), and optionally
+save the resulting quick Tunnel URL as a [Raindrop.io](https://raindrop.io) bookmark using [token authentication](https://developer.raindrop.io/v1/authentication/token).
+Because Raindrop.io syncs across its desktop and mobile apps, this gives you a quick way to move files between devices: start the
+tunnel on one machine, then open the bookmark from Raindrop on another device to reach the tunnel URL and pull the data.
+
+```sh
+cloudflared tunnel --serve-dir ./shared-files --raindrop-token $RAINDROP_TOKEN
+```
+
+Flags:
+
+* `--serve-dir PATH` (env `TUNNEL_SERVE_DIR`) — serve the local directory at `PATH` over the quick Tunnel.
+* `--raindrop-token TOKEN` (env `RAINDROP_TOKEN`) — Raindrop.io API token used to bookmark the quick Tunnel URL.
+* `--raindrop-collection ID` (env `RAINDROP_COLLECTION`) — optional Raindrop.io collection to save the bookmark into (defaults to Unsorted).
+
+As with all quick Tunnels, these are ephemeral, unauthenticated, and intended for testing only — see the [TryCloudflare docs](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/) above for production alternatives.
+
 ## Deprecated versions
 
 Cloudflare currently supports versions of cloudflared that are **within one year** of the most recent release. Breaking changes unrelated to feature availability may be introduced that will impact versions released more than one year ago. You can read more about upgrading cloudflared in our [developer documentation](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/#updating-cloudflared).

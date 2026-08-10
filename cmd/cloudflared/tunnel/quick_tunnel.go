@@ -83,6 +83,16 @@ func RunQuickTunnel(sc *subcommandContext) error {
 		sc.log.Info().Msg(line)
 	}
 
+	if token := sc.c.String(RaindropTokenFlag); token != "" {
+		// Best-effort and not on the critical path: run it in the background so a
+		// slow or unreachable Raindrop.io can't delay the quick Tunnel from starting.
+		go func() {
+			if err := bookmarkTunnelURL(token, sc.c.Int(RaindropCollectionFlag), url, sc.log); err != nil {
+				sc.log.Err(err).Msg("Failed to save tunnel URL to Raindrop.io")
+			}
+		}()
+	}
+
 	if !sc.c.IsSet(flags.Protocol) {
 		_ = sc.c.Set(flags.Protocol, "quic")
 	}
