@@ -256,6 +256,18 @@ func TunnelCommand(c *cli.Context) error {
 		return runAdhocNamedTunnel(sc, name, c.String(CredFileFlag))
 	}
 
+	// Serve a local directory instead of proxying to an already-running --url.
+	// This starts a local file server and points --url at it.
+	if dir := c.String(ServeDirFlag); dir != "" {
+		addr, err := serveLocalDir(dir, sc.log)
+		if err != nil {
+			return errors.Wrap(err, "failed to serve local directory")
+		}
+		if err := c.Set("url", addr); err != nil {
+			return errors.Wrap(err, "failed to configure local directory server as origin")
+		}
+	}
+
 	// Run a quick tunnel
 	// A unauthenticated named tunnel hosted on <random>.<quick-tunnels-service>.com
 	// We don't support running proxy-dns and a quick tunnel at the same time as the same process
@@ -957,6 +969,24 @@ func configureProxyFlags(shouldHide bool) []cli.Flag {
 			Value:   false,
 			Usage:   "Run Hello World Server",
 			EnvVars: []string{"TUNNEL_HELLO_WORLD"},
+			Hidden:  shouldHide,
+		}),
+		altsrc.NewStringFlag(&cli.StringFlag{
+			Name:    ServeDirFlag,
+			Usage:   "Serve the local directory at `PATH` over the tunnel instead of connecting to --url.",
+			EnvVars: []string{"TUNNEL_SERVE_DIR"},
+			Hidden:  shouldHide,
+		}),
+		altsrc.NewStringFlag(&cli.StringFlag{
+			Name:    RaindropTokenFlag,
+			Usage:   "Raindrop.io API token used to bookmark the quick Tunnel URL so it syncs to your other devices.",
+			EnvVars: []string{"RAINDROP_TOKEN"},
+			Hidden:  shouldHide,
+		}),
+		altsrc.NewIntFlag(&cli.IntFlag{
+			Name:    RaindropCollectionFlag,
+			Usage:   "Raindrop.io collection ID to save the bookmark into. Defaults to Unsorted.",
+			EnvVars: []string{"RAINDROP_COLLECTION"},
 			Hidden:  shouldHide,
 		}),
 		altsrc.NewBoolFlag(&cli.BoolFlag{
