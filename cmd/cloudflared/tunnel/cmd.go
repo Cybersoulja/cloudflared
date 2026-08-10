@@ -658,6 +658,7 @@ func addPortIfMissing(uri *url.URL, port int) string {
 func tunnelFlags(shouldHide bool) []cli.Flag {
 	flags := configureCloudflaredFlags(shouldHide)
 	flags = append(flags, configureProxyFlags(shouldHide)...)
+	flags = append(flags, configureQuickTunnelFlags(shouldHide)...)
 	flags = append(flags, cliutil.ConfigureLoggingFlags(shouldHide)...)
 	flags = append(flags, configureProxyDNSFlags(shouldHide)...)
 	flags = append(flags, []cli.Flag{
@@ -971,24 +972,6 @@ func configureProxyFlags(shouldHide bool) []cli.Flag {
 			EnvVars: []string{"TUNNEL_HELLO_WORLD"},
 			Hidden:  shouldHide,
 		}),
-		altsrc.NewStringFlag(&cli.StringFlag{
-			Name:    ServeDirFlag,
-			Usage:   "Serve the local directory at `PATH` over the tunnel instead of connecting to --url.",
-			EnvVars: []string{"TUNNEL_SERVE_DIR"},
-			Hidden:  shouldHide,
-		}),
-		altsrc.NewStringFlag(&cli.StringFlag{
-			Name:    RaindropTokenFlag,
-			Usage:   "Raindrop.io API token used to bookmark the quick Tunnel URL so it syncs to your other devices.",
-			EnvVars: []string{"RAINDROP_TOKEN"},
-			Hidden:  shouldHide,
-		}),
-		altsrc.NewIntFlag(&cli.IntFlag{
-			Name:    RaindropCollectionFlag,
-			Usage:   "Raindrop.io collection ID to save the bookmark into. Defaults to Unsorted.",
-			EnvVars: []string{"RAINDROP_COLLECTION"},
-			Hidden:  shouldHide,
-		}),
 		altsrc.NewBoolFlag(&cli.BoolFlag{
 			Name:    ingress.Socks5Flag,
 			Usage:   legacyTunnelFlag("specify if this tunnel is running as a SOCK5 Server"),
@@ -1102,6 +1085,33 @@ func configureProxyFlags(shouldHide bool) []cli.Flag {
 		}),
 	}
 	return append(flags, sshFlags(shouldHide)...)
+}
+
+// configureQuickTunnelFlags returns flags that only apply to `cloudflared
+// tunnel` quick tunnels (see TunnelCommand/RunQuickTunnel). They're kept out
+// of configureProxyFlags so `cloudflared tunnel run` (named tunnels) doesn't
+// advertise flags it silently ignores.
+func configureQuickTunnelFlags(shouldHide bool) []cli.Flag {
+	return []cli.Flag{
+		altsrc.NewStringFlag(&cli.StringFlag{
+			Name:    ServeDirFlag,
+			Usage:   "Serve the local directory at `PATH` over the quick Tunnel instead of connecting to --url.",
+			EnvVars: []string{"TUNNEL_SERVE_DIR"},
+			Hidden:  shouldHide,
+		}),
+		altsrc.NewStringFlag(&cli.StringFlag{
+			Name:    RaindropTokenFlag,
+			Usage:   "Raindrop.io API token used to bookmark the quick Tunnel URL so it syncs to your other devices.",
+			EnvVars: []string{"RAINDROP_TOKEN"},
+			Hidden:  shouldHide,
+		}),
+		altsrc.NewIntFlag(&cli.IntFlag{
+			Name:    RaindropCollectionFlag,
+			Usage:   "Raindrop.io collection ID to save the bookmark into. Defaults to Unsorted.",
+			EnvVars: []string{"RAINDROP_COLLECTION"},
+			Hidden:  shouldHide,
+		}),
+	}
 }
 
 func legacyTunnelFlag(msg string) string {

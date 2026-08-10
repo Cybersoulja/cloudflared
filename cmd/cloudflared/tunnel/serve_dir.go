@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"os"
 
 	"github.com/pkg/errors"
 	"github.com/rs/zerolog"
@@ -16,6 +17,14 @@ const ServeDirFlag = "serve-dir"
 // serveLocalDir starts a local HTTP file server for dir on an ephemeral
 // loopback port and returns the origin URL cloudflared should proxy to.
 func serveLocalDir(dir string, log *zerolog.Logger) (string, error) {
+	info, err := os.Stat(dir)
+	if err != nil {
+		return "", errors.Wrap(err, "failed to access --serve-dir")
+	}
+	if !info.IsDir() {
+		return "", fmt.Errorf("--serve-dir %q is not a directory", dir)
+	}
+
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		return "", errors.Wrap(err, "failed to bind local file server")

@@ -28,3 +28,19 @@ func TestServeLocalDir(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "hello world", string(body))
 }
+
+func TestServeLocalDirNonexistent(t *testing.T) {
+	log := zerolog.Nop()
+	_, err := serveLocalDir(filepath.Join(t.TempDir(), "does-not-exist"), &log)
+	require.Error(t, err)
+}
+
+func TestServeLocalDirNotADirectory(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "not-a-dir.txt")
+	require.NoError(t, os.WriteFile(file, []byte("hi"), 0644))
+
+	log := zerolog.Nop()
+	_, err := serveLocalDir(file, &log)
+	require.Error(t, err)
+}
